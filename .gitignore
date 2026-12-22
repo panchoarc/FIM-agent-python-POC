@@ -1,0 +1,31 @@
+# --- Carpetas de compilación y empaquetado (Nuitka, nFPM, WiX) ---
+build/
+build-linux/
+dist/
+*.msi
+*.wixpdb
+*.cab
+*.deb
+*.rpm
+*.apk
+*.pkg.tar.zst
+*.ipk
+FIMAgent
+FIMAgent.exe
+
+# --- Artefactos intermedios de .NET / WiX SDK ---
+bin/
+obj/
+*.user
+__pycache__/
+*.py[cod]
+
+# --- Directorio de desarrollo local y logs de instalación ---
+/tools
+.fim_dev/
+*.log
+.ruff_cache/
+
+# --- Entornos virtuales adicionales ---
+.venv*/
+__py_cache__
