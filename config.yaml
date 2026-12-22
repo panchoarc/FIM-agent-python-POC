@@ -1,0 +1,27 @@
+# config.yaml - Forensic FIM Agent Configuration
+agent:
+
+  debounce_seconds: 1.0
+
+  max_debounce_seconds: 5.0
+
+  syslog_host: null
+  syslog_port: null
+  syslog_tls: false
+  syslog_client_cert: null
+  syslog_client_key: null
+
+
+  workers: 2
+  scheduled_scan_hours: 4.0
+  max_lock_retries: 5
+
+updater:
+  enabled: false
+  manifest_url: "https://github.com"
+  check_interval_hours: 6.0
+
+
+custom_paths: []
+
+extra_exclusions: []

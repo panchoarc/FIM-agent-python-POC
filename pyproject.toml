@@ -1,0 +1,50 @@
+[project]
+name = "fim-python"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "cryptography>=51.0.1",
+    "defusedxml>=0.7.1",
+    "packaging>=26.4",
+    "psutil>=7.2.2",
+    "pydantic>=2.14.4",
+    "pywin32>=308 ; sys_platform == 'win32'",
+    "pyyaml>=6.0.4",
+    "watchdog>=7.1.1",
+]
+
+[dependency-groups]
+dev = [
+    "nuitka>=4.4.3",
+    "ordered-set>=4.1.0",
+]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 88
+exclude = [".venv", "build", "dist"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # Errores de estilo pycodestyle
+    "F",    # Errores lógicos Pyflakes
+    "W",    # Advertencias pycodestyle
+    "I",    # Orden de imports (isort)
+    "B",    # Bugs comunes (flake8-bugbear)
+    "S",    # Seguridad (flake8-bandit)
+    "BLE",  # Excepciones ciegas (except Exception)
+    "SIM",  # Simplificación de condicionales
+    "RUF",  # Reglas propias de Ruff
+    "FURB", # Modernización de Python (refurb)
+]
+ignore = [
+    "E501", # Ignora líneas largas (el formateador se encarga)
+    "S603", # subprocess sin shell=True (ya validado con listas y rutas absolutas)
+    "S607", # Ejecutable parcial en PATH cuando aplica
+]
+
+[tool.bandit]
+exclude_dirs = [".venv", "tests", "build", "dist"]
+skips = ["B404"]

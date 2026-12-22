@@ -1,0 +1,48 @@
+windows:
+  strict_dirs:
+    - "%SYSTEMROOT%\\System32\\GroupPolicy\\Machine\\Scripts"
+    - "%SYSTEMROOT%\\System32\\GroupPolicy\\User\\Scripts"
+    - "%SYSTEMROOT%\\System32\\Tasks"
+    - "%ProgramData%\\Microsoft\\Windows\\Start Menu\\Programs\\StartUp"
+    - "%SYSTEMROOT%\\System32\\drivers\\etc"
+  critical_paths:
+    - "%SYSTEMROOT%\\System32\\WindowsPowerShell\\v1.0\\profile.ps1"
+    - "%SYSTEMROOT%\\System32\\WindowsPowerShell\\v1.0\\Microsoft.PowerShell_profile.ps1"
+    - "%ProgramFiles%\\PowerShell\\7\\profile.ps1"
+    - "%SYSTEMROOT%\\System32\\wbem\\MOF"
+    - "%SYSTEMROOT%\\System32\\GroupPolicy\\Machine\\Registry.pol"
+    - "%ProgramData%\\ssh\\administrators_authorized_keys"
+    - "%SYSTEMROOT%\\System32\\sethc.exe"
+    - "%SYSTEMROOT%\\System32\\utilman.exe"
+  user_profile_subpaths:
+    - "AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup"
+    - "Documents\\WindowsPowerShell\\Microsoft.PowerShell_profile.ps1"
+    - "Documents\\PowerShell\\Microsoft.PowerShell_profile.ps1"
+    - ".ssh\\authorized_keys"
+
+linux:
+  strict_dirs:
+    - "/etc/cron.d"
+    - "/etc/cron.hourly"
+    - "/etc/cron.daily"
+    - "/etc/systemd/system"
+    - "/etc/ld.so.conf.d"
+    - "/etc/pam.d"
+    - "/etc/sudoers.d"
+    - "/etc/udev/rules.d"
+    - "/usr/local/bin"
+  critical_paths:
+    - "/etc/passwd"
+    - "/etc/shadow"
+    - "/etc/group"
+    - "/etc/gshadow"
+    - "/etc/sudoers"
+    - "/etc/ssh/sshd_config"
+    - "/etc/crontab"
+    - "/etc/ld.so.preload"
+    - "/root/.ssh/authorized_keys"
+  user_profile_subpaths:
+    - ".ssh/authorized_keys"
+    - ".bashrc"
+    - ".profile"
+    - ".zshrc"
