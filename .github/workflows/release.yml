@@ -43,6 +43,7 @@ jobs:
     name: Sign Manifest & Publish GitHub Release
     needs: [prepare, windows, linux]
     runs-on: ubuntu-latest
+    environment: release-signing
     permissions:
       contents: write
 
