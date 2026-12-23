@@ -21,7 +21,6 @@ __pycache__/
 *.py[cod]
 
 # --- Directorio de desarrollo local y logs de instalación ---
-/tools
 .fim_dev/
 *.log
 .ruff_cache/
