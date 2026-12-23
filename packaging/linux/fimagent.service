@@ -1,0 +1,26 @@
+[Unit]
+Description=FIM Forensic Agent
+Documentation=https://github.com
+After=network-online.target auditd.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/opt/fimagent/FIMAgent
+WorkingDirectory=/opt/fimagent
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+KillMode=process
+
+ProtectHome=read-only
+ProtectSystem=full
+ReadWritePaths=/var/lib/fim /etc/fimagent /etc/systemd/system
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

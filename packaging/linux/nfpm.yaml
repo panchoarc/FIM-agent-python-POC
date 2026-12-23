@@ -1,0 +1,46 @@
+name: "fimagent"
+arch: "${ARCH}"
+platform: "linux"
+version: "${VERSION}"
+section: "admin"
+priority: "optional"
+maintainer: "FIM Security <security@dominio.com>"
+description: "Hardened Forensic File Integrity Monitoring Agent"
+homepage: "https://github.com"
+license: "MIT"
+
+contents:
+  - src: ./build/main.dist/
+    dst: /opt/fimagent
+    type: tree
+
+  - src: ./config.yaml
+    dst: /etc/fimagent/config.yaml
+    type: config|noreplace
+    file_info:
+      mode: 0600
+
+  - src: ./policy_os.yaml
+    dst: /etc/fimagent/policy_os.yaml
+    file_info:
+      mode: 0600
+
+  - src: ./trust_store.json
+    dst: /etc/fimagent/trust_store.json
+    file_info:
+      mode: 0600
+
+  - src: ./packaging/linux/fimagent.service
+    dst: /etc/systemd/system/fimagent.service
+    file_info:
+      mode: 0644
+
+  - dst: /var/lib/fim
+    type: dir
+    file_info:
+      mode: 0700
+
+scripts:
+  postinstall: ./packaging/linux/postinstall.sh
+  preremove: ./packaging/linux/preremove.sh
+  postremove: ./packaging/linux/postremove.sh

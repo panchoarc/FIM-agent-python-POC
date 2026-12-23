@@ -8,11 +8,13 @@ import logging
 import os
 import platform
 import re
+import shutil
 import ssl
 import subprocess  # nosec
 import sys
 import tempfile
 import threading
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import UTC, datetime
@@ -92,7 +94,7 @@ class SecureAutoUpdater:
 
         if self.enabled and not self._load_external_trust_store():
             self.log.warning(
-                "AutoUpdater deshabilitado: trust_store.json ausente, inseguro o sin llaves Ed25519 válidas."
+                "AutoUpdater disabled: trust_store.json is missing, improperly secured, or contains no valid Ed25519 keys."
             )
             self.enabled = False
 
@@ -121,8 +123,12 @@ class SecureAutoUpdater:
 
         raw_keys = data.get("trusted_public_keys", {})
         if isinstance(raw_keys, dict):
-            for kid, b64_val in raw_keys.items():
-                if not isinstance(kid, str) or not isinstance(b64_val, str):
+            for kid, val in raw_keys.items():
+                if not isinstance(kid, str):
+                    continue
+                b64_val = val.get("public_key") if isinstance(val, dict) else val
+                status = val.get("status", "active") if isinstance(val, dict) else "active"
+                if status != "active" or not isinstance(b64_val, str):
                     continue
                 try:
                     raw = base64.b64decode(b64_val, validate=True)
@@ -142,12 +148,23 @@ class SecureAutoUpdater:
         if host not in self.allowed_hosts:
             raise ValueError(f"Host no autorizado rechazado: {host}")
 
+    def _cleanup_old_runs(self) -> None:
+        if not self.base_staging_dir.exists() or is_reparse_point(self.base_staging_dir):
+            return
+        for entry in self.base_staging_dir.iterdir():
+            if entry.is_dir() and entry.name.startswith("run_") and not is_reparse_point(entry):
+                try:
+                    shutil.rmtree(entry, ignore_errors=True)
+                except OSError:
+                    pass
+
     def _create_isolated_run_dir(self) -> Path:
         ensure_secure_parent(self.base_staging_dir / "sentinel")
         if is_reparse_point(self.base_staging_dir):
             raise RuntimeError("SECURITY: Symlink/Junction detectado en raíz de staging.")
         self.base_staging_dir.mkdir(parents=True, exist_ok=True)
         enforce_strict_permissions(self.base_staging_dir, is_dir=True)
+        self._cleanup_old_runs()
 
         run_dir = Path(tempfile.mkdtemp(prefix="run_", dir=str(self.base_staging_dir)))
         enforce_strict_permissions(run_dir, is_dir=True)
@@ -168,7 +185,7 @@ class SecureAutoUpdater:
 
         pub_key = self.trusted_keys.get(key_id)
         if not pub_key:
-            self.log.critical(f"SECURITY ALERT: key_id desconocido: {key_id}")
+            self.log.critical(f"SECURITY ALERT: unknown key_id : {key_id}")
             return None
 
         try:
@@ -176,29 +193,29 @@ class SecureAutoUpdater:
             pub_key.verify(sig_bytes, payload_str.encode("utf-8"))
         except (InvalidSignature, binascii.Error, ValueError, TypeError) as exc:
             self.log.critical(
-                f"SECURITY ALERT: Firma Ed25519 inválida ({key_id}): {exc}"
+                f"SECURITY ALERT: Invalid Ed25519 signature ({key_id}): {exc}"
             )
             return None
 
         try:
             payload = json.loads(payload_str)
         except json.JSONDecodeError:
-            self.log.critical("SECURITY ALERT: Payload JSON corrupto.")
+            self.log.critical("SECURITY ALERT: Corrupted JSON payload.")
             return None
 
         expires_at_str = payload.get("expires_at")
         if not isinstance(expires_at_str, str):
-            self.log.critical("SECURITY ALERT: Manifiesto sin fecha de expiración.")
+            self.log.critical("SECURITY ALERT: Manifest missing expiration date.")
             return None
 
         try:
             expires_at = datetime.fromisoformat(expires_at_str)
         except ValueError:
-            self.log.critical("SECURITY ALERT: Formato de expires_at inválido.")
+            self.log.critical("SECURITY ALERT: Invalid format for expires_at field.")
             return None
 
         if expires_at.tzinfo is None or datetime.now(UTC) > expires_at:
-            self.log.critical("SECURITY ALERT: Manifiesto expirado o sin UTC.")
+            self.log.critical("SECURITY ALERT: Expired manifest or missing UTC timezone.")
             return None
 
         return payload
@@ -213,7 +230,7 @@ class SecureAutoUpdater:
             self._validate_url(resp.geturl())
             raw_data = resp.read(256 * 1024)
             if len(raw_data) >= 256 * 1024:
-                raise ValueError("Manifiesto excede el tamaño máximo permitido.")
+                raise ValueError("SECURITY ALERT: Manifest exceeds maximum allowed size.")
             envelope = json.loads(raw_data.decode("utf-8"))
 
         return self._verify_envelope(envelope)
@@ -245,7 +262,7 @@ class SecureAutoUpdater:
                         break
                     total_bytes += len(chunk)
                     if total_bytes > max_bytes:
-                        raise ValueError("Artefacto excede el límite de 250 MB.")
+                        raise ValueError("Artifact exceeds the 250 MB limit.")
                     sha256.update(chunk)
                     file_obj.write(chunk)
         except Exception:
@@ -260,7 +277,13 @@ class SecureAutoUpdater:
     def check_and_apply(self) -> None:
         if not self.enabled:
             return
-        manifest = self._fetch_manifest()
+
+        try:
+            manifest = self._fetch_manifest()
+        except (urllib.error.URLError, TimeoutError, ValueError, json.JSONDecodeError) as exc:
+            self.log.warning(f"Failed to fetch/validate update manifest: {exc}")
+            return
+
         if not manifest:
             return
 
@@ -268,7 +291,7 @@ class SecureAutoUpdater:
             remote_ver = Version(manifest.get("version", "0.0.0"))
             local_ver = Version(self.current_version)
         except InvalidVersion:
-            self.log.warning("Versión inválida en manifiesto.")
+            self.log.warning("Invalid version in manifest.")
             return
 
         if remote_ver <= local_ver:
@@ -280,19 +303,25 @@ class SecureAutoUpdater:
 
         filename = artifact.get("filename", "")
         if not SAFE_FILENAME_RE.match(filename):
-            self.log.critical(f"SECURITY ALERT: Nombre sospechoso rechazado: {filename}")
+            self.log.critical(f"SECURITY ALERT: Suspicious name rejected: {filename}")
             return
 
         run_dir = self._create_isolated_run_dir()
         pkg_path = run_dir / filename
 
-        if not self._download_verified(artifact["url"], artifact["sha256"], pkg_path):
-            self.log.critical("SECURITY ALERT: Hash SHA-256 inválido. Abortando.")
+        try:
+            is_valid = self._download_verified(artifact["url"], artifact["sha256"], pkg_path)
+        except (urllib.error.URLError, TimeoutError, ValueError, OSError) as exc:
+            self.log.warning(f"Error downloading update artifact: {exc}")
+            return
+
+        if not is_valid:
+            self.log.critical("SECURITY ALERT: Invalid SHA-256 hash. Aborting.")
             pkg_path.unlink(missing_ok=True)
             return
 
         self.log.info(
-            f"Artefacto {filename} verificado. Actualizando a v{remote_ver}..."
+            f"Artifact {filename} verified. Updating to v{remote_ver}..."
         )
         self._trigger_native_install(pkg_path, run_dir)
 

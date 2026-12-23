@@ -1,8 +1,8 @@
 {
   "allowed_hosts": [
     "github.com",
-    "githubusercontent.com",
-    "githubusercontent.com"
+    "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com"
   ],
   "trusted_public_keys": {
     "release-2026-q4": "dFaQ50HwwRbFY78I6cLC9MKxljhYdCIyjqQOI91x+g8="

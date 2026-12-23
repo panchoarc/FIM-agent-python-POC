@@ -1,0 +1,61 @@
+name: Build - Linux (Nuitka + nFPM)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Package version (e.g. 0.1.0)"
+        required: false
+        type: string
+        default: "0.1.0"
+  workflow_call:
+    inputs:
+      version:
+        required: false
+        type: string
+        default: "0.1.0"
+
+jobs:
+  build-linux:
+    name: Build Linux amd64 Packages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Install system build tools (patchelf, rpm, nFPM)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y patchelf rpm
+          echo 'deb [trusted=yes] https://repo.goreleaser.com/apt/ /' | sudo tee /etc/apt/sources.list.d/goreleaser.list
+          sudo apt update
+          sudo apt-get install -y patchelf rpm ccache nfpm
+      
+      - name: Cache Nuitka & ccache compilation
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cache/ccache
+            ~/.cache/Nuitka
+          key: nuitka-linux-${{ runner.os }}-${{ hashFiles('**/uv.lock') }}
+          restore-keys: |
+            nuitka-linux-${{ runner.os }}-
+
+      - name: Run Nuitka & nFPM build script
+        env:
+          PKG_VER: ${{ inputs.version }}
+        run: |
+          chmod +x ./scripts/build-linux.sh
+          ./scripts/build-linux.sh "${PKG_VER}" amd64 "$(nproc)"
+
+      - name: Upload Linux DEB & RPM artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: artifact-linux-amd64
+          path: |
+            dist/*.deb
+            dist/*.rpm
+          if-no-files-found: error

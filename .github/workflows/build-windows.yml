@@ -23,10 +23,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+
+      - name: Exclude build paths from Windows Defender
+        run: |
+          Add-MpPreference -ExclusionPath "${{ github.workspace }}", "$env:LOCALAPPDATA\Nuitka", "$env:TEMP"
+
       - name: Setup uv
         uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
+
+      - name: Cache Nuitka compilation
+        uses: actions/cache@v6
+        with:
+          path: ~\AppData\Local\Nuitka\Nuitka
+          key: nuitka-win-${{ runner.os }}-${{ hashFiles('**/uv.lock') }}
+          restore-keys: |
+            nuitka-win-${{ runner.os }}-
 
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v6
@@ -37,7 +50,7 @@ jobs:
         env:
           PKG_VER: ${{ inputs.version }}
         run: |
-          .\scripts\build-windows.ps1 -Version $env:PKG_VER -Jobs 4 -LtoMode yes
+          .\scripts\build-windows.ps1 -Version $env:PKG_VER -Jobs $env:NUMBER_OF_PROCESSORS -LtoMode no
 
       - name: Upload Windows MSI artifact
         uses: actions/upload-artifact@v7
