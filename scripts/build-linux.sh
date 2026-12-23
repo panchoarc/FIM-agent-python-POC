@@ -33,9 +33,8 @@ fi
 cd "$WORK_DIR"
 
 echo "=== [1/3] Syncing dependencies with uv ==="
-if [ -f "pyproject.toml" ]; then
-    sed -i -E "0,/^version[[:space:]]*=[[:space:]]*\"[^\"]+\"/s//version = \"${VERSION}\"/" pyproject.toml
-fi
+printf '__version__ = "%s"\n' "$VERSION" > version.py
+
 unset UV_PROJECT_ENVIRONMENT
 uv sync --group dev
 
@@ -48,7 +47,6 @@ uv run python -m nuitka --standalone \
   --jobs="$JOBS" \
   --assume-yes-for-downloads \
   --update-check=never \
-  --include-distribution-metadata=fim-python \
   --output-dir=build \
   --output-filename=FIMAgent \
   main.py

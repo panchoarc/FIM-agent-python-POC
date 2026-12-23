@@ -18,11 +18,7 @@ $PyProject = Join-Path $RepoRoot "pyproject.toml"
 Set-Location $RepoRoot
 
 Write-Host "=== [1/3] Updating version in pyproject.toml and syncing with uv ===" -ForegroundColor Cyan
-if (Test-Path $PyProject) {
-    $Content = Get-Content $PyProject -Raw
-    $Updated = [regex]::Replace($Content, '(?m)^version\s*=\s*"[^"]+"', "version = `"$Version`"", 1)
-    Set-Content -Path $PyProject -Value $Updated -NoNewline
-}
+Set-Content -Path (Join-Path $RepoRoot "version.py") -Value "__version__ = `"$Version`""
 
 uv sync --group dev
 if ($LASTEXITCODE -ne 0) { throw "Error syncing dependencies with uv." }
@@ -39,8 +35,7 @@ uv run python -m nuitka --standalone `
   --jobs=$Jobs `
   --assume-yes-for-downloads `
   --update-check=never `
-  --include-distribution-metadata=fim-python `
-  --windows-console-mode=disable `
+  --windows-console-mode=attach `
   --company-name="FIM Security" `
   --product-name="FIM Forensic Agent" `
   --file-version=$PeVersion `

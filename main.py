@@ -23,6 +23,7 @@ from core.orchestrator import FIMOrchestrator
 from core.service import run_with_os_lifecycle
 from sinks.alerter import SecureRotatingHandler
 from utils.security import enforce_strict_permissions, ensure_secure_parent
+from version import __version__
 
 
 def setup_agent_logger(log_path: str, verbose: bool) -> logging.Logger:
@@ -66,6 +67,9 @@ def main():
         return
 
     parser = argparse.ArgumentParser(description="Hardened Forensic FIM Agent")
+    parser.add_argument(
+        "--version", "-V", action="version", version=f"%(prog)s {__version__}"
+    )
     parser.add_argument("--check", action="store_true", help="Run diagnostics and exit")
     parser.add_argument(
         "--verbose", action="store_true", help="Mirror alerts and logs to stdout"

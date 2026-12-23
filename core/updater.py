@@ -23,7 +23,7 @@ from pathlib import Path
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from packaging.version import InvalidVersion, Version
-
+from version import __version__
 from utils.security import (
     enforce_strict_permissions,
     ensure_secure_parent,
@@ -34,10 +34,7 @@ SAFE_FILENAME_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{1,120}$")
 
 
 def get_current_version() -> str:
-    try:
-        return importlib.metadata.version("fim-python")
-    except importlib.metadata.PackageNotFoundError:
-        return "0.1.0"
+    return __version__
 
 
 def get_platform_key() -> str:
