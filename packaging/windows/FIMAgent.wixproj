@@ -1,5 +1,6 @@
 <Project Sdk="WixToolset.Sdk/7.0.1">
   <PropertyGroup>
+    <AcceptEula>wix7</AcceptEula>
     <Version Condition="'$(Version)' == ''">0.1.0</Version>
     <SourceDir Condition="'$(SourceDir)' == ''">$(MSBuildThisFileDirectory)..\..</SourceDir>
     <OutputName>FIMAgent-$(Version)-x64</OutputName>
