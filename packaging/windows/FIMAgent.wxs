@@ -1,0 +1,139 @@
+﻿<Wix
+  xmlns="http://wixtoolset.org/schemas/v4/wxs"
+  xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util"
+>
+  <Package
+    Name="FIM Forensic Agent"
+    Manufacturer="Tu Organizacion"
+    Version="$(Version)"
+    UpgradeCode="8F4E2A1B-9C3D-4E5F-8A1B-2C3D4E5F6A7B"
+    Scope="perMachine"
+  >
+    <MajorUpgrade
+      DowngradeErrorMessage="Ya existe una version mas reciente de [ProductName] instalada."
+      Schedule="afterInstallInitialize"
+    />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="FIMAgent" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="DATAFOLDER" Name="FIMAgent" />
+      <Directory Id="STATEFOLDER" Name="FIM" />
+    </StandardDirectory>
+
+    <Feature Id="MainFeature" Title="FIMAgent Core" Level="1">
+      <ComponentGroupRef Id="NuitkaBinaries" />
+      <ComponentRef Id="ServiceComponent" />
+      <ComponentRef Id="DataFolderPermissions" />
+      <ComponentRef Id="StateFolderComponent" />
+      <ComponentRef Id="PolicyFileComponent" />
+      <ComponentRef Id="TrustStoreFileComponent" />
+      <ComponentRef Id="ConfigFileComponent" />
+    </Feature>
+
+    <ComponentGroup Id="NuitkaBinaries" Directory="INSTALLFOLDER">
+      <Files Include="$(SourceDir)\build\main.dist\**">
+        <Exclude Files="$(SourceDir)\build\main.dist\FIMAgent.exe" />
+      </Files>
+    </ComponentGroup>
+
+    <Component
+      Id="ServiceComponent"
+      Directory="INSTALLFOLDER"
+      Guid="1A2B3C4D-5E6F-7A8B-9C0D-1E2F3A4B5C6D"
+    >
+      <File
+        Id="FIMAgentExe"
+        Source="$(SourceDir)\build\main.dist\FIMAgent.exe"
+        KeyPath="yes"
+      />
+      <ServiceInstall
+        Id="InstallFIMService"
+        Name="FIMAgent"
+        DisplayName="FIM Forensic Agent"
+        Description="Agente forense de monitoreo de integridad de archivos y eventos."
+        Type="ownProcess"
+        Start="auto"
+        Account="LocalSystem"
+        ErrorControl="normal"
+      >
+        <util:ServiceConfig
+          FirstFailureActionType="restart"
+          SecondFailureActionType="restart"
+          ThirdFailureActionType="restart"
+          RestartServiceDelayInSeconds="5"
+          ResetPeriodInDays="1"
+        />
+      </ServiceInstall>
+      <ServiceControl
+        Id="ControlFIMService"
+        Name="FIMAgent"
+        Start="install"
+        Stop="both"
+        Remove="uninstall"
+        Wait="yes"
+      />
+    </Component>
+
+    <Component
+      Id="DataFolderPermissions"
+      Directory="DATAFOLDER"
+      Guid="A1B2C3D4-E5F6-4789-A0B1-C2D3E4F5A6B7"
+    >
+      <CreateFolder>
+        <PermissionEx Sddl="D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)" />
+      </CreateFolder>
+      <RemoveFolder Id="PurgeDataFolder" On="uninstall" />
+    </Component>
+
+    <Component
+      Id="StateFolderComponent"
+      Directory="STATEFOLDER"
+      Guid="7E6D5C4B-3A2F-1E0D-9C8B-7A6F5E4D3C2B"
+    >
+      <CreateFolder>
+        <PermissionEx Sddl="D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)" />
+      </CreateFolder>
+      <RemoveFile Id="PurgeStateFiles" Name="*" On="uninstall" />
+      <RemoveFolder Id="PurgeStateFolder" On="uninstall" />
+    </Component>
+
+    <Component
+      Id="PolicyFileComponent"
+      Directory="DATAFOLDER"
+      Guid="9F8E7D6C-5B4A-3F2E-1D0C-9B8A7F6E5D4C"
+    >
+      <File
+        Id="PolicyYaml"
+        Source="$(SourceDir)\policy_os.yaml"
+        KeyPath="yes"
+      />
+    </Component>
+
+    <Component
+      Id="TrustStoreFileComponent"
+      Directory="DATAFOLDER"
+      Guid="4B5C6D7E-8F9A-0B1C-2D3E-4F5A6B7C8D9E"
+    >
+      <File
+        Id="TrustStoreJson"
+        Source="$(SourceDir)\trust_store.json"
+        KeyPath="yes"
+      />
+    </Component>
+
+    <Component
+      Id="ConfigFileComponent"
+      Directory="DATAFOLDER"
+      Guid="3C4D5E6F-7A8B-9C0D-1E2F-3A4B5C6D7E8F"
+      NeverOverwrite="yes"
+      Permanent="no"
+    >
+      <File Id="ConfigYaml" Source="$(SourceDir)\config.yaml" KeyPath="yes" />
+      <RemoveFile Id="PurgeConfigBackupFiles" Name="*" On="uninstall" />
+    </Component>
+  </Package>
+</Wix>

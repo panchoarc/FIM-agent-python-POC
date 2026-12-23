@@ -1,0 +1,47 @@
+name: Build - Windows (Nuitka + WiX MSI)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Package version (e.g. 0.1.0)"
+        required: false
+        type: string
+        default: "0.1.0"
+  workflow_call:
+    inputs:
+      version:
+        required: false
+        type: string
+        default: "0.1.0"
+
+jobs:
+  build-win:
+    name: Build Windows x64 MSI
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Run Nuitka & WiX build script
+        env:
+          PKG_VER: ${{ inputs.version }}
+        run: |
+          .\scripts\build-windows.ps1 -Version $env:PKG_VER -Jobs 4 -LtoMode yes
+
+      - name: Upload Windows MSI artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: artifact-windows-x86_64
+          path: dist/FIMAgent-*-x64.msi
+          if-no-files-found: error
