@@ -46,24 +46,28 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
-          cache: true
 
-      - name: Cache .NET global tools (WiX)
+      - name: Cache .NET global tools & WiX extensions
         uses: actions/cache@v6
         with:
           path: |
-            ${{ env.USERPROFILE }}\.dotnet\tools
-            ${{ env.USERPROFILE }}\.nuget\packages
-          key: dotnet-tools-win-${{ hashFiles('**/build-windows.ps1') }}
+            ~/.dotnet/tools
+            ~/.nuget/packages
+            ~/.wix
+          key: dotnet-tools-${{ runner.os }}-${{ hashFiles('scripts/build-windows.ps1') }}
           restore-keys: |
-            dotnet-tools-win-
+            dotnet-tools-${{ runner.os }}-
+
+
+      - name: Ensure .NET tools are in PATH
+        shell: pwsh
+        run: echo "$env:USERPROFILE\.dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append       
 
       - name: Run Nuitka & WiX build script
         env:
           PKG_VER: ${{ inputs.version }}
         run: |
           .\scripts\build-windows.ps1 -Version $env:PKG_VER -Jobs $env:NUMBER_OF_PROCESSORS -LtoMode no
-
       - name: Upload Windows MSI artifact
         uses: actions/upload-artifact@v7
         with:

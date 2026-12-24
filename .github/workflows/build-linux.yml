@@ -81,12 +81,11 @@ jobs:
       PKG_FORMATS: "apk ipk"
 
     steps:
-      - name: Install Alpine build dependencies (gcc, musl-dev, patchelf, ccache, nfpm, uv)
+      - name: Install Alpine build dependencies (gcc, musl-dev, ccache, nfpm, uv)
         run: |
           apk add --no-cache \
-            bash build-base gcc musl-dev patchelf ccache \
+            bash build-base gcc musl-dev ccache \
             libffi-dev openssl-dev python3-dev git gcompat uv nfpm
-
       - name: Checkout repository
         uses: actions/checkout@v7
 
@@ -101,6 +100,11 @@ jobs:
           restore-keys: |
             nuitka-linux-musl-${{ runner.arch }}-
 
+      - name: Install compatible patchelf for musl
+        run: |
+          uv tool install "patchelf!=0.18.0"
+          ln -sf /root/.local/bin/patchelf /usr/local/bin/patchelf
+          patchelf --version
       - name: Run Nuitka & nFPM build script
         env:
           PKG_VER: ${{ inputs.version }}
