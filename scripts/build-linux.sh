@@ -44,7 +44,7 @@ mkdir -p dist
 
 
 STATIC_LIBPYTHON="no"
-if ldd --version 2>&1 | grep -qi musl; then
+if ls /lib/ld-musl-* >/dev/null 2>&1 || (ldd --version 2>&1 || true) | grep -qi musl; then
     STATIC_LIBPYTHON="yes"
 fi
 

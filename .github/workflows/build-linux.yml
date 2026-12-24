@@ -77,6 +77,8 @@ jobs:
       CCACHE_COMPRESS: "true"
       NUITKA_CACHE_DIR: ${{ github.workspace }}/.nuitka-cache-musl
       UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache-musl
+      UV_PYTHON_INSTALL_DIR: ${{ github.workspace }}/.uv-python-musl
+      UV_PYTHON_PREFERENCE: "only-managed"
       PKG_FORMATS: "apk ipk"
 
     steps:
@@ -95,6 +97,7 @@ jobs:
             ${{ env.CCACHE_DIR }}
             ${{ env.NUITKA_CACHE_DIR }}
             ${{ env.UV_CACHE_DIR }}
+            ${{ env.UV_PYTHON_INSTALL_DIR }}
           key: nuitka-linux-musl-${{ runner.arch }}-${{ hashFiles('uv.lock') }}
           restore-keys: |
             nuitka-linux-musl-${{ runner.arch }}-
