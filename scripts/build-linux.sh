@@ -43,10 +43,17 @@ rm -rf build dist
 mkdir -p dist
 
 
-uv run python -m nuitka --standalone \
-  --static-libpython=no \
-  --lto="$LTO_MODE" \
-  --jobs="$JOBS" \
+if ldd --version 2>&1 | grep -qi musl; then
+  STATIC_LIBPYTHON="yes"
+else
+  STATIC_LIBPYTHON="no"
+fi
+
+uv run python -m nuitka \
+  --standalone \
+  --static-libpython="${STATIC_LIBPYTHON}" \
+  --lto=no \
+  --jobs="${JOBS}" \
   --assume-yes-for-downloads \
   --update-check=never \
   --python-flag=no_docstrings \
@@ -55,7 +62,6 @@ uv run python -m nuitka --standalone \
   --output-dir=build \
   --output-filename=FIMAgent \
   main.py
-
 
 echo "=== [3/3] Generating native packages with nFPM ==="
 for pkg in $PKG_FORMATS; do

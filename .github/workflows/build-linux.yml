@@ -77,30 +77,40 @@ jobs:
       CCACHE_COMPRESS: "true"
       NUITKA_CACHE_DIR: ${{ github.workspace }}/.nuitka-cache-musl
       UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache-musl
-      UV_PYTHON_INSTALL_DIR: ${{ github.workspace }}/.uv-python-musl
-      UV_PYTHON_PREFERENCE: "only-managed"
+      PYTHON_FULL_DIR: ${{ github.workspace }}/.python-full-musl
       PKG_FORMATS: "apk ipk"
 
     steps:
-      - name: Install Alpine build dependencies (gcc, musl-dev, ccache, nfpm, uv)
+      - name: Install Alpine build dependencies
         run: |
           apk add --no-cache \
             bash build-base gcc musl-dev ccache \
-            libffi-dev openssl-dev python3-dev git gcompat uv nfpm
+            libffi-dev openssl-dev git gcompat uv nfpm \
+            curl zstd tar
+
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Cache Nuitka & ccache (musl)
+      - name: Cache Nuitka, ccache & Python full (musl)
         uses: actions/cache@v6
         with:
           path: |
             ${{ env.CCACHE_DIR }}
             ${{ env.NUITKA_CACHE_DIR }}
             ${{ env.UV_CACHE_DIR }}
-            ${{ env.UV_PYTHON_INSTALL_DIR }}
-          key: nuitka-linux-musl-${{ runner.arch }}-${{ hashFiles('uv.lock') }}
+            ${{ env.PYTHON_FULL_DIR }}
+          key: nuitka-linux-musl-${{ runner.arch }}-py3.14.11-${{ hashFiles('uv.lock') }}
           restore-keys: |
-            nuitka-linux-musl-${{ runner.arch }}-
+            nuitka-linux-musl-${{ runner.arch }}-py3.14.11-
+
+      - name: Install full python-build-standalone for static libpython
+        run: |
+          if [ ! -x "${PYTHON_FULL_DIR}/python/install/bin/python3" ]; then
+            mkdir -p "${PYTHON_FULL_DIR}"
+            curl -sSL 'https://github.com' \
+              | tar -x --zstd -C "${PYTHON_FULL_DIR}"
+          fi
+          echo "UV_PYTHON=${PYTHON_FULL_DIR}/python/install/bin/python3" >> "$GITHUB_ENV"
 
       - name: Install compatible patchelf for musl
         env:
@@ -109,6 +119,7 @@ jobs:
           uv tool install "patchelf!=0.18.0"
           ln -sf "$(uv tool dir --bin)/patchelf" /usr/local/bin/patchelf
           patchelf --version
+
       - name: Run Nuitka & nFPM build script
         env:
           PKG_VER: ${{ inputs.version }}
@@ -122,3 +133,4 @@ jobs:
           name: artifact-linux-musl-amd64
           path: dist/*
           if-no-files-found: error
+
