@@ -52,6 +52,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ needs.prepare.outputs.tag }}
+          fetch-depth: 0
 
       - name: Setup uv
         uses: astral-sh/setup-uv@v10.4.2
@@ -67,6 +68,7 @@ jobs:
         with:
           path: release-assets
           merge-multiple: true
+
       - name: Sign unified Windows + Linux manifest.json
         env:
           FIM_PRIVATE_KEY: ${{ secrets.FIM_SIGNING_PRIVATE_KEY }}
@@ -79,16 +81,14 @@ jobs:
             exit 1
           fi
 
-          BASE_URL="https://github.com/{REPO}/releases/download/${TAG}"
+          BASE_URL="https://github.com{REPO}/releases/download/${TAG}"
 
           WIN_MSI=$(find release-assets -maxdepth 1 -name 'FIMAgent-*-x64.msi' | head -n 1)
           LIN_DEB=$(find release-assets -maxdepth 1 -name '*.deb' | head -n 1)
           LIN_RPM=$(find release-assets -maxdepth 1 -name '*.rpm' | head -n 1)
-          LIN_APK=$(find release-assets -maxdepth 1 -name '*.apk' | head -n 1)
           LIN_PKG=$(find release-assets -maxdepth 1 -name '*.pkg.tar.*' | head -n 1)
-          LIN_IPK=$(find release-assets -maxdepth 1 -name '*.ipk' | head -n 1)
 
-          for file in "$WIN_MSI" "$LIN_DEB" "$LIN_RPM" "$LIN_APK" "$LIN_PKG" "$LIN_IPK"; do
+          for file in "$WIN_MSI" "$LIN_DEB" "$LIN_RPM" "$LIN_PKG"; do
             if [ -z "$file" ] || [ ! -f "$file" ]; then
               echo "Error: Missing one or more artifacts on release-assets/:"
               ls -la release-assets/
@@ -102,15 +102,64 @@ jobs:
             --artifact "windows-x86_64=${WIN_MSI}" \
             --artifact "linux-deb-x86_64=${LIN_DEB}" \
             --artifact "linux-rpm-x86_64=${LIN_RPM}" \
-            --artifact "linux-apk-x86_64=${LIN_APK}" \
             --artifact "linux-arch-x86_64=${LIN_PKG}" \
-            --artifact "linux-ipk-x86_64=${LIN_IPK}" \
             --out "release-assets/manifest.json"
+
+      - name: Generate SHA256 Checksums
+        run: |
+          cd release-assets
+          sha256sum FIMAgent-*-x64.msi *.deb *.rpm *.pkg.tar.* manifest.json > SHA256SUMS.txt
+
+      - name: Generate Changelog
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: .github/cliff.toml
+          args: --latest --strip header
+        env:
+          OUTPUT: RELEASE_NOTES.md
+
+      - name: Append Installation Guide & Checksums
+        env:
+          VER: ${{ needs.prepare.outputs.version }}
+        run: |
+          CHECKSUMS=$(cat release-assets/SHA256SUMS.txt)
+          cat <<EOF >> RELEASE_NOTES.md
+
+          ---
+          ## 📦 Quick Installation
+
+          ### Windows (x64)
+          Download \`FIMAgent-${VER}-x64.msi\` and run the installer, or install silently via PowerShell:
+          \`\`\`powershell
+          msiexec /i FIMAgent-${VER}-x64.msi /qn
+          \`\`\`
+
+          ### Debian / Ubuntu (amd64)
+          \`\`\`bash
+          sudo apt install ./fimagent_${VER}_amd64.deb
+          \`\`\`
+
+          ### RHEL / Fedora / Rocky / AlmaLinux (x86_64)
+          \`\`\`bash
+          sudo dnf install ./fimagent-${VER}-1.x86_64.rpm
+          \`\`\`
+
+          ### Arch Linux (x86_64)
+          \`\`\`bash
+          sudo pacman -U fimagent-${VER}-1-x86_64.pkg.tar.zst
+          \`\`\`
+
+          ---
+          ## 🔐 SHA256 Checksums
+          \`\`\`text
+          ${CHECKSUMS}
+          \`\`\`
+          EOF
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           name: "FIM Agent ${{ needs.prepare.outputs.tag }}"
-          generate_release_notes: true
+          body_path: RELEASE_NOTES.md
           files: release-assets/*

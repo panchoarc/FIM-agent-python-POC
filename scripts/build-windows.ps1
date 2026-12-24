@@ -40,7 +40,6 @@ uv run python -m nuitka --standalone `
   --jobs=$Jobs `
   --assume-yes-for-downloads `
   --update-check=never `
-  --show-scons `
   --windows-console-mode=attach `
   --company-name="FIM Security" `
   --product-name="FIM Forensic Agent" `
