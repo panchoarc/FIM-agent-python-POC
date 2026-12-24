@@ -11,16 +11,25 @@ WorkingDirectory=/opt/fimagent
 Restart=always
 RestartSec=5
 TimeoutStopSec=30
-KillMode=process
+KillMode=control-group
 
+# Aislamiento del sistema de archivos
+ProtectSystem=strict
 ProtectHome=read-only
-ProtectSystem=full
-ReadWritePaths=/var/lib/fim /etc/fimagent /etc/systemd/system
+ReadWritePaths=/var/lib/fim /etc/fimagent
 PrivateTmp=yes
+UMask=0077
+
+# Endurecimiento de privilegios y kernel
+NoNewPrivileges=yes
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
+ProtectKernelLogs=yes
 ProtectControlGroups=yes
-UMask=0077
+ProtectClock=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
 
 [Install]
 WantedBy=multi-user.target
