@@ -43,13 +43,8 @@ rm -rf build dist
 mkdir -p dist
 
 
-STATIC_LIBPYTHON="no"
-if ls /lib/ld-musl-* >/dev/null 2>&1 || (ldd --version 2>&1 || true) | grep -qi musl; then
-    STATIC_LIBPYTHON="yes"
-fi
-
 uv run python -m nuitka --standalone \
-  --static-libpython="$STATIC_LIBPYTHON" \
+  --static-libpython=no \
   --lto="$LTO_MODE" \
   --jobs="$JOBS" \
   --assume-yes-for-downloads \
