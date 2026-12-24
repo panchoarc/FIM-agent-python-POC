@@ -101,9 +101,11 @@ jobs:
             nuitka-linux-musl-${{ runner.arch }}-
 
       - name: Install compatible patchelf for musl
+        env:
+          UV_LINK_MODE: "copy"
         run: |
           uv tool install "patchelf!=0.18.0"
-          ln -sf /root/.local/bin/patchelf /usr/local/bin/patchelf
+          ln -sf "$(uv tool dir --bin)/patchelf" /usr/local/bin/patchelf
           patchelf --version
       - name: Run Nuitka & nFPM build script
         env:
