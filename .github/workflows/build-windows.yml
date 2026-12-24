@@ -23,28 +23,40 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-
       - name: Exclude build paths from Windows Defender
         run: |
-          Add-MpPreference -ExclusionPath "${{ github.workspace }}", "$env:LOCALAPPDATA\Nuitka", "$env:TEMP"
+          Add-MpPreference -ExclusionPath "${{ github.workspace }}", "$env:LOCALAPPDATA\Nuitka", "$env:TEMP", "$env:USERPROFILE\.nuget"
 
       - name: Setup uv
         uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
+          cache-dependency-glob: "**/uv.lock"
 
       - name: Cache Nuitka compilation
         uses: actions/cache@v6
         with:
-          path: ~\AppData\Local\Nuitka\Nuitka
-          key: nuitka-win-${{ runner.os }}-${{ hashFiles('**/uv.lock') }}
+          path: |
+            ${{ env.LOCALAPPDATA }}\Nuitka\Nuitka
+          key: nuitka-win-${{ hashFiles('**/uv.lock', 'pyproject.toml') }}
           restore-keys: |
-            nuitka-win-${{ runner.os }}-
+            nuitka-win-
 
-      - name: Setup .NET SDK
+      - name: Setup .NET SDK (with NuGet cache)
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
+          cache: true
+
+      - name: Cache .NET global tools (WiX)
+        uses: actions/cache@v6
+        with:
+          path: |
+            ${{ env.USERPROFILE }}\.dotnet\tools
+            ${{ env.USERPROFILE }}\.nuget\packages
+          key: dotnet-tools-win-${{ hashFiles('**/build-windows.ps1') }}
+          restore-keys: |
+            dotnet-tools-win-
 
       - name: Run Nuitka & WiX build script
         env:

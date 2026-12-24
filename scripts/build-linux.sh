@@ -14,7 +14,7 @@ export VERSION="${1:-0.1.0}"
 export ARCH="${2:-$DEFAULT_ARCH}"
 JOBS="${3:-$(nproc)}"
 LTO_MODE="${4:-no}"
-
+PKG_FORMATS="${PKG_FORMATS:-deb rpm apk archlinux ipk}"
 
 WORK_DIR="$REPO_ROOT"
 USING_WSL_MNT=false
@@ -36,7 +36,7 @@ echo "=== [1/3] Syncing dependencies with uv ==="
 printf '__version__ = "%s"\n' "$VERSION" > version.py
 
 unset UV_PROJECT_ENVIRONMENT
-uv sync --group dev
+uv sync --frozen --no-dev
 
 echo "=== [2/3] Building binary with Nuitka (v$VERSION, arch=$ARCH, jobs=$JOBS) ==="
 rm -rf build dist
@@ -47,13 +47,16 @@ uv run python -m nuitka --standalone \
   --jobs="$JOBS" \
   --assume-yes-for-downloads \
   --update-check=never \
+  --python-flag=no_docstrings \
+  --python-flag=no_asserts \
+  --nofollow-import-to=pytest,unittest,test,tests \
   --output-dir=build \
   --output-filename=FIMAgent \
   main.py
 
 
 echo "=== [3/3] Generating native packages with nFPM ==="
-for pkg in deb rpm apk archlinux ipk; do
+for pkg in $PKG_FORMATS; do
     nfpm package --config "$NFPM_CONFIG" --packager "$pkg" --target dist/
 done
 

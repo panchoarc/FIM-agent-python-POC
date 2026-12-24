@@ -11,16 +11,14 @@ agent:
   syslog_client_cert: null
   syslog_client_key: null
 
-
   workers: 2
   scheduled_scan_hours: 4.0
   max_lock_retries: 5
 
 updater:
   enabled: false
-  manifest_url: "https://github.com"
+  manifest_url: "https://github.com/panchoarc/FIM-agent-python-POC/releases/latest/download/manifest.json"
   check_interval_hours: 6.0
-
 
 custom_paths: []
 

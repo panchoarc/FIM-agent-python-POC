@@ -57,6 +57,7 @@ jobs:
         uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
+          cache-dependency-glob: "uv.lock"
 
       - name: Sync dependencies
         run: uv sync --locked --no-dev
@@ -66,11 +67,6 @@ jobs:
         with:
           path: release-assets
           merge-multiple: true
-
-      - name: Copy base policy and trust store
-        run: |
-          cp policy_os.yaml trust_store.json release-assets/
-
       - name: Sign unified Windows + Linux manifest.json
         env:
           FIM_PRIVATE_KEY: ${{ secrets.FIM_SIGNING_PRIVATE_KEY }}
@@ -85,9 +81,20 @@ jobs:
 
           BASE_URL="https://github.com/{REPO}/releases/download/${TAG}"
 
-          WIN_MSI=$(ls release-assets/FIMAgent-*-x64.msi | head -n 1)
-          LIN_DEB=$(ls release-assets/*.deb | head -n 1)
-          LIN_RPM=$(ls release-assets/*.rpm | head -n 1)
+          WIN_MSI=$(find release-assets -maxdepth 1 -name 'FIMAgent-*-x64.msi' | head -n 1)
+          LIN_DEB=$(find release-assets -maxdepth 1 -name '*.deb' | head -n 1)
+          LIN_RPM=$(find release-assets -maxdepth 1 -name '*.rpm' | head -n 1)
+          LIN_APK=$(find release-assets -maxdepth 1 -name '*.apk' | head -n 1)
+          LIN_PKG=$(find release-assets -maxdepth 1 -name '*.pkg.tar.*' | head -n 1)
+          LIN_IPK=$(find release-assets -maxdepth 1 -name '*.ipk' | head -n 1)
+
+          for file in "$WIN_MSI" "$LIN_DEB" "$LIN_RPM" "$LIN_APK" "$LIN_PKG" "$LIN_IPK"; do
+            if [ -z "$file" ] || [ ! -f "$file" ]; then
+              echo "Error: Missing one or more artifacts on release-assets/:"
+              ls -la release-assets/
+              exit 1
+            fi
+          done
 
           uv run python tools/release_signer.py sign \
             --version "${VER}" \
@@ -95,6 +102,9 @@ jobs:
             --artifact "windows-x86_64=${WIN_MSI}" \
             --artifact "linux-deb-x86_64=${LIN_DEB}" \
             --artifact "linux-rpm-x86_64=${LIN_RPM}" \
+            --artifact "linux-apk-x86_64=${LIN_APK}" \
+            --artifact "linux-arch-x86_64=${LIN_PKG}" \
+            --artifact "linux-ipk-x86_64=${LIN_IPK}" \
             --out "release-assets/manifest.json"
 
       - name: Publish GitHub Release
