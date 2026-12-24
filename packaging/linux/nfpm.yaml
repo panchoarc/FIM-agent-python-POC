@@ -52,7 +52,7 @@ contents:
       group: root
       mode: 0700
 
-  # Archivos específicos por gestor de paquetes (evita sobrescribir contents)
+
   - src: ./packaging/linux/fimagent.service
     dst: /etc/systemd/system/fimagent.service
     packager: deb
@@ -76,27 +76,6 @@ contents:
       owner: root
       group: root
       mode: 0644
-
-  - src: ./packaging/linux/fimagent.openrc
-    dst: /etc/init.d/fimagent
-    packager: apk
-    file_info:
-      owner: root
-      group: root
-      mode: 0755
-
-  - src: ./packaging/linux/fimagent.procd
-    dst: /etc/init.d/fimagent
-    packager: ipk
-    file_info:
-      owner: root
-      group: root
-      mode: 0755
-
-overrides:
-  apk:
-    depends:
-      - gcompat
 
 scripts:
   postinstall: ./packaging/linux/postinstall.sh

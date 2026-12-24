@@ -37,10 +37,12 @@ jobs:
         uses: actions/cache@v6
         with:
           path: |
-            ${{ env.LOCALAPPDATA }}\Nuitka\Nuitka
-          key: nuitka-win-${{ hashFiles('**/uv.lock', 'pyproject.toml') }}
+            ${{ github.workspace }}\.nuitka-cache
+            build\main.build
+          key: nuitka-win-${{ runner.os }}-${{ hashFiles('**/uv.lock', 'pyproject.toml', '**/*.py') }}
           restore-keys: |
-            nuitka-win-
+            nuitka-win-${{ runner.os }}-${{ hashFiles('**/uv.lock', 'pyproject.toml') }}-
+            nuitka-win-${{ runner.os }}-
 
       - name: Setup .NET SDK (with NuGet cache)
         uses: actions/setup-dotnet@v6

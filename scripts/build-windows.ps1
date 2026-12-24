@@ -13,17 +13,21 @@ $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $WixProj = Join-Path $RepoRoot "packaging\windows\FIMAgent.wixproj"
 $DistDir = Join-Path $RepoRoot "dist"
 $BuildDir = Join-Path $RepoRoot "build"
-$PyProject = Join-Path $RepoRoot "pyproject.toml"
 
 Set-Location $RepoRoot
 
-Write-Host "=== [1/3] Updating version in pyproject.toml and syncing with uv ===" -ForegroundColor Cyan
+Write-Host "=== [1/3] Updating version and syncing with uv ===" -ForegroundColor Cyan
 Set-Content -Path (Join-Path $RepoRoot "version.py") -Value "__version__ = `"$Version`""
 
-uv sync --group dev
+uv sync --frozen --no-dev
 if ($LASTEXITCODE -ne 0) { throw "Error syncing dependencies with uv." }
 
 Write-Host "=== [2/3] Compilando binario con Nuitka (v$Version, jobs=$Jobs, lto=$LtoMode) ===" -ForegroundColor Cyan
+
+
+$env:NUITKA_CACHE_DIR = Join-Path $RepoRoot ".nuitka-cache"
+
+
 if (Test-Path $BuildDir) { Remove-Item -Recurse -Force $BuildDir }
 if (Test-Path $DistDir) { Remove-Item -Recurse -Force $DistDir }
 New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
@@ -31,15 +35,18 @@ New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
 $PeVersion = ($Version -replace '[^0-9.].*$', '') + ".0"
 
 uv run python -m nuitka --standalone `
+  --msvc=latest `
   --lto=$LtoMode `
   --jobs=$Jobs `
   --assume-yes-for-downloads `
   --update-check=never `
+  --show-scons `
   --windows-console-mode=attach `
   --company-name="FIM Security" `
   --product-name="FIM Forensic Agent" `
   --file-version=$PeVersion `
   --product-version=$PeVersion `
+  --nofollow-import-to=pytest,unittest,pydoc,tkinter,test `
   --output-dir=build `
   --output-filename=FIMAgent.exe `
   main.py
