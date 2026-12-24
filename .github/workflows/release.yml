@@ -81,7 +81,7 @@ jobs:
             exit 1
           fi
 
-          BASE_URL="https://github.com{REPO}/releases/download/${TAG}"
+          BASE_URL="https://github.com/{REPO}/releases/download/${TAG}"
 
           WIN_MSI=$(find release-assets -maxdepth 1 -name 'FIMAgent-*-x64.msi' | head -n 1)
           LIN_DEB=$(find release-assets -maxdepth 1 -name '*.deb' | head -n 1)
@@ -157,7 +157,7 @@ jobs:
           EOF
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           name: "FIM Agent ${{ needs.prepare.outputs.tag }}"
