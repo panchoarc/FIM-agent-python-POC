@@ -77,7 +77,6 @@ jobs:
       CCACHE_COMPRESS: "true"
       NUITKA_CACHE_DIR: ${{ github.workspace }}/.nuitka-cache-musl
       UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache-musl
-      UV_PYTHON_PREFERENCE: "system"
       PKG_FORMATS: "apk ipk"
 
     steps:

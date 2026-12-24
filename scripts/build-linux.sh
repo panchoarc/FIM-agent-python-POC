@@ -36,13 +36,20 @@ echo "=== [1/3] Syncing dependencies with uv ==="
 printf '__version__ = "%s"\n' "$VERSION" > version.py
 
 unset UV_PROJECT_ENVIRONMENT
-uv sync --frozen --no-dev
+uv sync --frozen
 
 echo "=== [2/3] Building binary with Nuitka (v$VERSION, arch=$ARCH, jobs=$JOBS) ==="
 rm -rf build dist
 mkdir -p dist
 
+
+STATIC_LIBPYTHON="no"
+if ldd --version 2>&1 | grep -qi musl; then
+    STATIC_LIBPYTHON="yes"
+fi
+
 uv run python -m nuitka --standalone \
+  --static-libpython="$STATIC_LIBPYTHON" \
   --lto="$LTO_MODE" \
   --jobs="$JOBS" \
   --assume-yes-for-downloads \
